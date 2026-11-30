@@ -90,7 +90,7 @@ class BarangController extends Controller
 
     public function store(StoreBarangRequest $request, NomorOtomatisService $nomor): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $this->tanpaHppBilaBukanAdmin($request->validated(), $request);
 
         // Barang baru: stok 0, HPP 0 (default kolom). harga_jual hanya ada bila diisi Administrator;
         // barang dari Kasir memakai harga_jual 0 sampai diatur Administrator.
@@ -117,8 +117,10 @@ class BarangController extends Controller
     public function update(UpdateBarangRequest $request, Barang $barang, NotifikasiStokService $notifikasi): RedirectResponse
     {
         // validated() tidak pernah berisi stok/HPP, dan berisi harga_jual hanya untuk Administrator.
-        DB::transaction(function () use ($request, $barang, $notifikasi) {
-            $barang->update($request->validated());
+        $data = $this->tanpaHppBilaBukanAdmin($request->validated(), $request);
+
+        DB::transaction(function () use ($data, $barang, $notifikasi) {
+            $barang->update($data);
 
             // stok_minimum berubah → status notifikasi stok minimum disesuaikan dengan batas baru.
             if ($barang->wasChanged('stok_minimum')) {
@@ -135,6 +137,19 @@ class BarangController extends Controller
         Gate::authorize('hapus-barang');
 
         return $this->hapusAtauTolak($barang, 'barang.index', 'Barang berhasil dihapus.');
+    }
+
+    /**
+     * Pertahanan kedua: input HPP dari Kasir selalu dibuang, walaupun suatu saat ikut masuk validated().
+     * (HPP rata-rata hanya berubah lewat transaksi barang masuk, lihat BarangMasukService.)
+     */
+    private function tanpaHppBilaBukanAdmin(array $data, Request $request): array
+    {
+        if (! $request->user()->can('administrator')) {
+            unset($data['hpp_rata_rata'], $data['harga_beli_terakhir']);
+        }
+
+        return $data;
     }
 
     private function daftarKategori()

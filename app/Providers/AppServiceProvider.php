@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
      * Hak akses yang khusus Administrator (docs/rancangan.md bagian 1).
      */
     public const GATE_ADMINISTRATOR = [
+        'administrator',      // umum: data khusus Administrator, mis. HPP di form barang
         'kelola-master',      // supplier, kategori barang, pengguna
         'ubah-harga-jual',
         'hapus-barang',

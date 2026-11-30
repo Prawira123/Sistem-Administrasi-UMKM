@@ -222,10 +222,11 @@ class AiAssistantService
             'beban_operasional_bulan_ini' => DB::table('pengeluaran_operasional as p')
                 ->join('kategori_pengeluaran as k', 'k.id_kategori_pengeluaran', '=', 'p.id_kategori_pengeluaran')
                 ->whereBetween('p.tanggal_pengeluaran', [$bulanIni->toDateString(), $sekarang->toDateString()])
+                ->selectRaw('k.nama_kategori, SUM(p.jumlah) AS total')
                 ->groupBy('k.nama_kategori')
-                ->orderByDesc(DB::raw('SUM(p.jumlah)'))
+                ->orderByDesc('total')
                 ->limit(self::MAKS_BEBAN)
-                ->pluck(DB::raw('SUM(p.jumlah)'), 'k.nama_kategori')
+                ->pluck('total', 'nama_kategori')
                 ->map(fn ($v) => \App\Support\Uang::normal($v))
                 ->all(),
         ];

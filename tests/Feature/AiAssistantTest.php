@@ -99,6 +99,30 @@ class AiAssistantTest extends TestCase
         $this->assertSame('umum', $ai->klasifikasi('Halo, apa kabar?'));
     }
 
+    // Regresi: konteks keuangan dengan pengeluaran per kategori dulu error 500 (pluck dengan DB::raw).
+    public function test_konteks_keuangan_berisi_beban_per_kategori_tanpa_error(): void
+    {
+        $this->travelTo(now()->startOfMonth()->addDays(10)->setTime(10, 0));
+        foreach ([['Listrik', '150000'], ['Listrik', '50000'], ['Air', '75000']] as [$kategori, $jumlah]) {
+            $id = \App\Models\KategoriPengeluaran::firstOrCreate(['nama_kategori' => $kategori])->id_kategori_pengeluaran;
+            app(\App\Services\PengeluaranService::class)->simpan(['id_kategori_pengeluaran' => $id,
+                'tanggal_pengeluaran' => now()->toDateString(), 'deskripsi' => $kategori, 'jumlah' => $jumlah,
+                'metode_pembayaran' => 'tunai'], null, $this->admin);
+        }
+        Http::fake([self::URL => Http::response($this->jawabanGemini('Beban terbesar: Listrik.'))]);
+
+        $this->actingAs($this->admin)
+            ->post(route('ai.tanya'), ['pertanyaan' => 'Berapa pengeluaran bulan ini?'])
+            ->assertRedirect()->assertSessionMissing('error');
+
+        $riwayat = RiwayatAi::sole();
+        $this->assertSame('berhasil', $riwayat->status);
+        $this->assertEquals(['Listrik' => '200000.00', 'Air' => '75000.00'],
+            $riwayat->konteks_data['keuangan']['beban_operasional_bulan_ini']);
+        // Urutan: beban terbesar dulu.
+        $this->assertSame(['Listrik', 'Air'], array_keys(app(AiAssistantService::class)->kumpulkanKonteks('keuangan')['keuangan']['beban_operasional_bulan_ini']));
+    }
+
     // 2. Gemini timeout / HTTP 500 / respons kosong → status gagal, pesan error tersimpan, pesan ramah tampil
     public function test_gemini_gagal_disimpan_berstatus_gagal_dan_menampilkan_pesan_ramah(): void
     {

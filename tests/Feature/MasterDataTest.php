@@ -154,6 +154,33 @@ class MasterDataTest extends TestCase
         $this->get(route('barang.edit', $dariKasir))->assertOk()->assertSee('name="status"', false);
     }
 
+    // HPP di form barang hanya untuk Administrator; input HPP dari Kasir diabaikan.
+    public function test_hpp_form_barang_hanya_administrator_dan_input_kasir_diabaikan(): void
+    {
+        $barang = Barang::factory()->stok(10, 3000)->create(['harga_jual' => 5000]);
+
+        $this->actingAs($this->kasir)->get(route('barang.edit', $barang))->assertOk()
+            ->assertDontSee('HPP rata-rata');
+
+        $this->put(route('barang.update', $barang), [
+            'kode_barang' => $barang->kode_barang,
+            'id_kategori' => $barang->id_kategori,
+            'nama_barang' => 'Nama Baru',
+            'satuan' => 'pcs',
+            'stok_minimum' => 2,
+            'hpp_rata_rata' => 1,
+            'harga_beli_terakhir' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $barang->refresh();
+        $this->assertSame('Nama Baru', $barang->nama_barang);
+        $this->assertSame('3000.00', $barang->hpp_rata_rata);
+        $this->assertSame('3000.00', $barang->harga_beli_terakhir);
+
+        $this->actingAs($this->admin)->get(route('barang.edit', $barang))->assertOk()
+            ->assertSee('HPP rata-rata');
+    }
+
     // 4. Kasir tidak bisa menghapus barang (403) dan tidak bisa membuka halaman supplier (403)
     public function test_kasir_tidak_bisa_menghapus_barang_dan_membuka_supplier(): void
     {

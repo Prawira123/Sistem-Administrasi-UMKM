@@ -62,10 +62,13 @@
             <p class="font-semibold text-gray-900">{{ $barang->stok }} {{ $barang->satuan }}
                 <x-badge :status="$barang->statusStok()" class="ml-1" /></p>
         </div>
-        <div>
-            <p class="text-gray-500">HPP rata-rata</p>
-            <p class="font-semibold text-gray-900">@rupiah($barang->hpp_rata_rata)</p>
-        </div>
+        {{-- HPP hanya untuk Administrator. --}}
+        @can('administrator')
+            <div>
+                <p class="text-gray-500">HPP rata-rata</p>
+                <p class="font-semibold text-gray-900">@rupiah($barang->hpp_rata_rata)</p>
+            </div>
+        @endcan
         <div>
             <p class="text-gray-500">Harga beli terakhir</p>
             <p class="font-semibold text-gray-900">@rupiah($barang->harga_beli_terakhir)</p>
