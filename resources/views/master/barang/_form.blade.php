@@ -69,10 +69,12 @@
                 <p class="font-semibold text-gray-900">@rupiah($barang->hpp_rata_rata)</p>
             </div>
         @endcan
-        <div>
-            <p class="text-gray-500">Harga beli terakhir</p>
-            <p class="font-semibold text-gray-900">@rupiah($barang->harga_beli_terakhir)</p>
-        </div>
+        @can('administrator')
+            <div>
+                <p class="text-gray-500">Harga beli terakhir</p>
+                <p class="font-semibold text-gray-900">@rupiah($barang->harga_beli_terakhir)</p>
+            </div>
+        @endcan
         <p class="text-xs text-gray-500 sm:col-span-3">Nilai di atas dihitung otomatis dari transaksi dan tidak dapat diubah di form ini.</p>
     </div>
 @endif

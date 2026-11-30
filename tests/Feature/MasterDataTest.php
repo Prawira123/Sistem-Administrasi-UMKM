@@ -181,6 +181,18 @@ class MasterDataTest extends TestCase
             ->assertSee('HPP rata-rata');
     }
 
+    // Harga beli terakhir di form barang hanya untuk Administrator.
+    public function test_harga_beli_terakhir_di_form_barang_hanya_administrator(): void
+    {
+        $barang = Barang::factory()->stok(10, 3000)->create(['harga_beli_terakhir' => 3700]);
+
+        $this->actingAs($this->kasir)->get(route('barang.edit', $barang))->assertOk()
+            ->assertDontSee('Harga beli terakhir')->assertDontSee('Rp3.700');
+
+        $this->actingAs($this->admin)->get(route('barang.edit', $barang))->assertOk()
+            ->assertSee('Harga beli terakhir')->assertSee('Rp3.700');
+    }
+
     // 4. Kasir tidak bisa menghapus barang (403) dan tidak bisa membuka halaman supplier (403)
     public function test_kasir_tidak_bisa_menghapus_barang_dan_membuka_supplier(): void
     {
