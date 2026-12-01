@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Barang;
 use App\Models\Penjualan;
 use App\Models\StokOpname;
 use App\Models\User;
@@ -60,8 +61,11 @@ class AppServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath(resource_path('views/layouts'), 'layouts');
 
         // Lonceng notifikasi stok minimum di header layout (modul 5).
+        // Tanpa FITUR_HALAMAN_NOTIFIKASI: cukup badge jumlah barang stok menipis (tanpa daftar notifikasi).
         View::composer('layouts.partials.notifikasi-stok', fn ($view) => $view->with(
-            app(NotifikasiStokService::class)->ringkasan()
+            config('fitur.halaman_notifikasi')
+                ? app(NotifikasiStokService::class)->ringkasan()
+                : ['jumlahStokMenipis' => Barang::stokMenipis()->count()]
         ));
 
         Blade::directive('rupiah', fn (string $ekspresi) => "<?php echo e(\\App\\Support\\Format::rupiah($ekspresi)); ?>");

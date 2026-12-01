@@ -12,9 +12,49 @@
 
         <x-card>
             <div class="grid gap-4 sm:grid-cols-2">
+                {{-- Dropdown kategori + tambah cepat (JSON ke kategori-pengeluaran.cepat); kategori baru langsung terpilih. --}}
                 <x-form-field for="id_kategori_pengeluaran" label="Kategori" wajib>
-                    <x-select name="id_kategori_pengeluaran" :options="$daftarKategori" placeholder="Pilih kategori" required
-                        :selected="old('id_kategori_pengeluaran', $pengeluaran->id_kategori_pengeluaran)" />
+                    <div x-data="{
+                            buka: false, nama: '', galat: '', menyimpan: false,
+                            async simpan() {
+                                if (this.nama.trim() === '' || this.menyimpan) return;
+                                this.menyimpan = true;
+                                this.galat = '';
+                                try {
+                                    const res = await fetch(@js(route('kategori-pengeluaran.cepat')), {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
+                                        body: JSON.stringify({ nama_kategori: this.nama.trim() }),
+                                    });
+                                    const data = await res.json();
+                                    if (! res.ok) {
+                                        this.galat = data.errors?.nama_kategori?.[0] ?? 'Kategori gagal disimpan.';
+                                        return;
+                                    }
+                                    this.$refs.pilihan.add(new Option(data.nama, data.id, true, true));
+                                    this.nama = '';
+                                    this.buka = false;
+                                } catch (e) {
+                                    this.galat = 'Kategori gagal disimpan.';
+                                } finally {
+                                    this.menyimpan = false;
+                                }
+                            },
+                        }">
+                        <x-select name="id_kategori_pengeluaran" :options="$daftarKategori" placeholder="Pilih kategori" required x-ref="pilihan"
+                            :selected="old('id_kategori_pengeluaran', $pengeluaran->id_kategori_pengeluaran)" />
+
+                        <button type="button" x-show="! buka" x-on:click="buka = true; $nextTick(() => $refs.namaBaru.focus())"
+                            class="mt-1 text-xs font-medium text-primary-700 hover:underline">+ Kategori baru</button>
+
+                        <div x-show="buka" x-cloak class="mt-2 flex gap-2">
+                            <x-input id="kategori_baru" x-ref="namaBaru" x-model="nama" maxlength="100" placeholder="Nama kategori baru"
+                                x-on:keydown.enter.prevent="simpan()" x-on:keydown.escape.prevent="buka = false" />
+                            <x-button type="button" x-on:click="simpan()" x-bind:disabled="menyimpan">Tambah</x-button>
+                            <x-button type="button" variant="secondary" x-on:click="buka = false; galat = ''">Batal</x-button>
+                        </div>
+                        <p x-show="galat" x-text="galat" x-cloak class="mt-1 text-xs text-danger-600"></p>
+                    </div>
                 </x-form-field>
 
                 <x-form-field for="tanggal_pengeluaran" label="Tanggal" wajib>

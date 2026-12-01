@@ -27,6 +27,8 @@ class StokOpnameTest extends TestCase
     {
         parent::setUp();
 
+        config(['fitur.opname_approval' => true]); // test lama memakai alur draft → diajukan → disetujui
+
         $this->admin = User::factory()->administrator()->create();
         $this->kasir = User::factory()->kasir()->create();
         $this->kategori = KategoriBarang::factory()->create();

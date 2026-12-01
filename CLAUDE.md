@@ -159,6 +159,14 @@ Aplikasi web untuk toko retail UMKM di Sekretariat DPRD Kabupaten Badung. Modul:
 - **Chat:** form POST biasa. Alpine (inline di `ai/index`) hanya menampilkan gelembung pertanyaan dan indikator "Sedang menjawab..." lalu submit; textarea memakai `readonly` (bukan `disabled`) agar ikut terkirim. Jawaban dirender lewat `RiwayatAi::jawabanHtml()` (`Str::markdown`, `html_input => strip`, `allow_unsafe_links => false`). `store()` menaikkan `set_time_limit` ke timeout Gemini + 30 detik.
 - Test memakai `Http::fake()` + `Http::preventStrayRequests()` dan config gemini palsu; isi JSON `riwayat_ai.konteks_data` dibandingkan dengan `assertEquals`, karena MySQL mengubah urutan key JSON.
 
+## Catatan repo (feature flag, mode sederhana)
+
+- `config/fitur.php` (semua default `false` = tampilan sederhana): `validasi_kas`, `opname_approval`, `kartu_stok_menu`, `ai_riwayat`, `kategori_pengeluaran_menu`, `halaman_notifikasi`, `hpp_manual` (env `FITUR_*`, contoh di `.env.example`). Tidak ada toggle di UI; ubah `.env` lalu `php artisan config:clear`. Tidak ada kode/route/tabel yang dihapus.
+- Route fitur yang mati memakai middleware `fitur:{nama}` (`FiturMiddleware`, 404). Menu sidebar memakai kunci `'fitur'`.
+- Flag false: validasi kas, riwayat/detail AI, kelola kategori pengeluaran, halaman HPP, dan tandai-baca notifikasi → 404. Stok opname satu langkah (`StokOpnameService::simpanLangsungFinal()`, khusus Administrator, input `hitung[id_barang][stok_fisik|keterangan]`, view `stok-opname/create-langsung`). Laporan laba rugi menghitung HPP periodik otomatis bila bulan itu belum dihitung atau usang. Header: badge jumlah stok menipis (`data-jumlah-stok-menipis`) ke `stok.peringatan`. Kategori pengeluaran baru lewat tambah cepat di form pengeluaran (`kategori-pengeluaran.cepat`, JSON, selalu aktif).
+- Dashboard Administrator: 4 kartu (penjualan hari ini, laba bulan ini, saldo kas, barang hampir habis).
+- Test lama untuk fitur tersembunyi menyalakan flag di `setUp()` (`config(['fitur.x' => true])`); mode default diuji di `tests/Feature/FiturTest.php`.
+
 ## Status modul
 
 - [x] Modul 1: migration, model, relasi, seeder 18 tabel

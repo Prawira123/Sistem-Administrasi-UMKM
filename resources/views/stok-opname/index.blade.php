@@ -1,6 +1,11 @@
 <x-layouts::app title="Stok Opname">
-    <x-page-header title="Stok Opname" subtitle="Pencocokan stok sistem dengan stok fisik. Stok baru berubah setelah disetujui Administrator.">
-        <x-button :href="route('stok-opname.create')" icon="plus">Buat Stok Opname</x-button>
+    @php($bertahap = config('fitur.opname_approval'))
+    <x-page-header title="Stok Opname" :subtitle="$bertahap
+        ? 'Pencocokan stok sistem dengan stok fisik. Stok baru berubah setelah disetujui Administrator.'
+        : 'Pencocokan stok sistem dengan stok fisik. Stok langsung disesuaikan saat hasil hitung disimpan.'">
+        @if ($bertahap || Gate::allows('setujui-opname'))
+            <x-button :href="route('stok-opname.create')" icon="plus">Buat Stok Opname</x-button>
+        @endif
     </x-page-header>
 
     <x-filter-bar>
@@ -11,7 +16,9 @@
     @if ($opname->isEmpty())
         <x-card>
             <x-empty-state icon="clipboard-check" title="Belum ada stok opname"
-                description="Buat draft, hitung stok fisik di rak, lalu ajukan untuk disetujui Administrator." />
+                :description="$bertahap
+                    ? 'Buat draft, hitung stok fisik di rak, lalu ajukan untuk disetujui Administrator.'
+                    : 'Hitung stok fisik di rak, isi hasilnya, lalu simpan.'" />
         </x-card>
     @else
         <x-table :headers="['Kode', 'Tanggal', 'Dibuat oleh', 'Barang', 'Berselisih', 'Status', 'Disetujui', '']" :kanan="['Barang', 'Berselisih']">
@@ -35,9 +42,11 @@
                     <td>
                         <x-table.aksi>
                             <x-button variant="secondary" size="sm" :href="route('stok-opname.show', $item)">Detail</x-button>
-                            @can('ubah-opname', $item)
-                                <x-button size="sm" icon="pencil" :href="route('stok-opname.edit', $item)">Input Hitungan</x-button>
-                            @endcan
+                            @if ($bertahap)
+                                @can('ubah-opname', $item)
+                                    <x-button size="sm" icon="pencil" :href="route('stok-opname.edit', $item)">Input Hitungan</x-button>
+                                @endcan
+                            @endif
                         </x-table.aksi>
                     </td>
                 </tr>

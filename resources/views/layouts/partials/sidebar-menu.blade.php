@@ -3,6 +3,8 @@
     - 'gate' null  : tampil untuk Administrator dan Kasir.
     - 'gate' diisi : tampil hanya bila @can(gate) lolos (khusus Administrator).
     - Route yang belum dibuat (modul berikutnya) tampil abu-abu dengan label "Segera".
+    - 'fitur' diisi : tampil hanya bila config('fitur.{nama}') true (feature flag, lihat config/fitur.php).
+    - 'aktif' diisi : pola route yang menandai menu aktif (default: semua route dengan prefix yang sama).
 --}}
 @php
     $grupMenu = [
@@ -20,27 +22,39 @@
             ['label' => 'Penjualan', 'route' => 'penjualan.index', 'icon' => 'shopping-cart', 'gate' => null],
         ],
         'Stok' => [
-            ['label' => 'Monitoring Stok', 'route' => 'stok.index', 'icon' => 'chart-bar', 'gate' => null],
+            ['label' => 'Monitoring Stok', 'route' => 'stok.index', 'icon' => 'chart-bar', 'gate' => null,
+                'aktif' => config('fitur.kartu_stok_menu') ? ['stok.index', 'stok.peringatan'] : null],
+            // Kartu stok per barang: pilih barang di daftar Monitoring Stok.
+            ['label' => 'Kartu Stok', 'route' => 'stok.index', 'icon' => 'document-text', 'gate' => null,
+                'fitur' => 'kartu_stok_menu', 'aktif' => ['stok.kartu']],
             ['label' => 'Stok Opname', 'route' => 'stok-opname.index', 'icon' => 'clipboard-check', 'gate' => null],
         ],
         'Keuangan' => [
             ['label' => 'Pengeluaran', 'route' => 'pengeluaran.index', 'icon' => 'banknotes', 'gate' => 'akses-keuangan'],
+            ['label' => 'Kategori Pengeluaran', 'route' => 'kategori-pengeluaran.index', 'icon' => 'tag', 'gate' => 'akses-keuangan',
+                'fitur' => 'kategori_pengeluaran_menu'],
             ['label' => 'Kas (Modal/Prive)', 'route' => 'kas.index', 'icon' => 'banknotes', 'gate' => 'akses-keuangan'],
-            ['label' => 'Validasi Kas', 'route' => 'validasi-kas.index', 'icon' => 'check-circle', 'gate' => 'akses-keuangan'],
-            ['label' => 'Perhitungan HPP', 'route' => 'hpp.index', 'icon' => 'calculator', 'gate' => 'akses-keuangan'],
+            ['label' => 'Validasi Kas', 'route' => 'validasi-kas.index', 'icon' => 'check-circle', 'gate' => 'akses-keuangan',
+                'fitur' => 'validasi_kas'],
+            ['label' => 'Perhitungan HPP', 'route' => 'hpp.index', 'icon' => 'calculator', 'gate' => 'akses-keuangan',
+                'fitur' => 'hpp_manual'],
         ],
         'Laporan' => [
             ['label' => 'Laporan', 'route' => 'laporan.index', 'icon' => 'document-text', 'gate' => 'akses-laporan'],
         ],
         'Asisten' => [
-            ['label' => 'AI Assistant', 'route' => 'ai.index', 'icon' => 'sparkles', 'gate' => 'akses-ai'],
+            ['label' => 'AI Assistant', 'route' => 'ai.index', 'icon' => 'sparkles', 'gate' => 'akses-ai',
+                'aktif' => config('fitur.ai_riwayat') ? ['ai.index'] : null],
+            ['label' => 'Riwayat AI', 'route' => 'ai.riwayat', 'icon' => 'document-text', 'gate' => 'akses-ai',
+                'fitur' => 'ai_riwayat', 'aktif' => ['ai.riwayat', 'ai.show']],
         ],
     ];
 @endphp
 
 @foreach ($grupMenu as $judulGrup => $items)
     @php
-        $itemTampil = array_filter($items, fn ($item) => $item['gate'] === null || Gate::allows($item['gate']));
+        $itemTampil = array_filter($items, fn ($item) => ($item['gate'] === null || Gate::allows($item['gate']))
+            && (! isset($item['fitur']) || config('fitur.'.$item['fitur'])));
     @endphp
 
     @if (count($itemTampil))
@@ -54,7 +68,7 @@
                     @if (Route::has($item['route']))
                         @php
                             $prefix = \Illuminate\Support\Str::beforeLast($item['route'], '.');
-                            $aktif = request()->routeIs($item['route'], $prefix.'.*');
+                            $aktif = request()->routeIs(...($item['aktif'] ?? [$item['route'], $prefix.'.*']));
                         @endphp
                         <a href="{{ route($item['route']) }}"
                             @class([

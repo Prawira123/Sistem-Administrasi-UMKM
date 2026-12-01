@@ -4,7 +4,9 @@
 --}}
 <x-layouts::app title="AI Assistant">
     <x-page-header title="AI Assistant" subtitle="Tanya tentang stok dan keuangan toko dalam bahasa sehari-hari. Jawaban hanya berdasarkan data sistem.">
-        <x-button variant="secondary" :href="route('ai.riwayat')">Riwayat</x-button>
+        @if (config('fitur.ai_riwayat'))
+            <x-button variant="secondary" :href="route('ai.riwayat')">Riwayat</x-button>
+        @endif
     </x-page-header>
 
     @unless ($siap)
@@ -63,7 +65,9 @@
                                     @if ($r->waktu_respons_ms !== null)
                                         <span>&middot; {{ number_format($r->waktu_respons_ms / 1000, 1, ',', '.') }} dtk</span>
                                     @endif
-                                    <a href="{{ route('ai.show', $r) }}" class="text-primary-600 hover:underline">&middot; detail &amp; data</a>
+                                    @if (config('fitur.ai_riwayat'))
+                                        <a href="{{ route('ai.show', $r) }}" class="text-primary-600 hover:underline">&middot; detail &amp; data</a>
+                                    @endif
                                 </p>
                             </div>
                         </div>

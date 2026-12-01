@@ -26,6 +26,8 @@ class PenjualanTest extends TestCase
     {
         parent::setUp();
 
+        config(['fitur.halaman_notifikasi' => true]); // test lama memakai lonceng notifikasi
+
         $this->admin = User::factory()->administrator()->create();
         $this->kasir = User::factory()->kasir()->create();
     }

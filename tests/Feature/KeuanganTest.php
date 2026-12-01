@@ -33,6 +33,9 @@ class KeuanganTest extends TestCase
     {
         parent::setUp();
 
+        // Test lama memakai halaman validasi kas, kelola kategori pengeluaran, dan perhitungan HPP manual.
+        config(['fitur.validasi_kas' => true, 'fitur.kategori_pengeluaran_menu' => true, 'fitur.hpp_manual' => true]);
+
         $this->travelTo(now()->setDate(2026, 11, 24)->setTime(15, 0));
         $this->admin = User::factory()->administrator()->create();
         $this->kasir = User::factory()->kasir()->create();

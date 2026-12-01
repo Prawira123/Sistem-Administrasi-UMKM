@@ -60,7 +60,11 @@
                                 {{ $k->pengeluaran->kode_pengeluaran }}
                             @endif
                         @elseif ($k->validasiKas)
-                            <a href="{{ route('validasi-kas.show', $k->validasiKas) }}" class="text-primary-700 hover:underline">Validasi @tanggal($k->validasiKas->tanggal)</a>
+                            @if (config('fitur.validasi_kas'))
+                                <a href="{{ route('validasi-kas.show', $k->validasiKas) }}" class="text-primary-700 hover:underline">Validasi @tanggal($k->validasiKas->tanggal)</a>
+                            @else
+                                Validasi @tanggal($k->validasiKas->tanggal)
+                            @endif
                         @else
                             -
                         @endif

@@ -10,24 +10,30 @@
                 'link' => route('stok.peringatan')],
         ];
 
+        // Administrator: 4 kartu (penjualan hari ini, laba bulan ini, saldo kas, barang hampir habis).
         if ($user->isAdministrator()) {
             $laba = $labaBulanIni['nilai'];
-            $kartu = array_merge([
+            // Estimasi + HPP manual → arahkan ke halaman HPP; tanpa FITUR_HPP_MANUAL laporan laba rugi menghitung HPP sendiri.
+            $keHpp = $labaBulanIni['estimasi'] && config('fitur.hpp_manual');
+            $kartu = [
                 ['label' => 'Penjualan hari ini', 'nilai' => \App\Support\Format::rupiah($penjualanHariIni), 'icon' => 'shopping-cart',
                     'warna' => 'bg-success-100 text-success-700', 'link' => route('laporan.penjualan')],
                 ['label' => 'Laba bulan ini', 'icon' => 'calculator', 'nilai' => \App\Support\Format::rupiah($laba),
                     'warna' => \App\Support\Uang::banding($laba, '0') < 0 ? 'bg-danger-100 text-danger-700' : 'bg-success-100 text-success-700',
                     // Estimasi: HPP periodik bulan berjalan belum dihitung → pakai HPP rata-rata dari tabel penjualan.
                     'catatan' => $labaBulanIni['estimasi'] ? 'Estimasi (HPP rata-rata)' : 'Laba bersih (HPP periodik)',
-                    'link' => $labaBulanIni['estimasi'] ? route('hpp.index') : route('laporan.laba-rugi'),
-                    'teksLink' => $labaBulanIni['estimasi'] ? 'Hitung HPP periodik' : 'Laporan laba rugi'],
+                    'link' => $keHpp ? route('hpp.index') : route('laporan.laba-rugi'),
+                    'teksLink' => $keHpp ? 'Hitung HPP periodik' : 'Laporan laba rugi'],
                 ['label' => 'Saldo kas', 'nilai' => \App\Support\Format::rupiah($saldoKas), 'icon' => 'banknotes',
                     'warna' => 'bg-primary-100 text-primary-700', 'link' => route('kas.index')],
-            ], $kartu);
+                ['label' => 'Barang hampir habis', 'nilai' => number_format($jumlahStokMenipis, 0, ',', '.'), 'icon' => 'exclamation-triangle',
+                    'warna' => $jumlahStokMenipis > 0 ? 'bg-warning-100 text-warning-700' : 'bg-success-100 text-success-700',
+                    'link' => route('stok.peringatan')],
+            ];
         }
     @endphp
 
-    <div @class(['grid gap-4 sm:grid-cols-2', 'lg:grid-cols-3 2xl:grid-cols-5' => count($kartu) === 5])>
+    <div @class(['grid gap-4 sm:grid-cols-2', 'xl:grid-cols-4' => count($kartu) === 4])>
         @foreach ($kartu as $k)
             <x-card>
                 <div class="flex items-center gap-4">

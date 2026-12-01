@@ -31,6 +31,8 @@ class LaporanTest extends TestCase
     {
         parent::setUp();
 
+        config(['fitur.hpp_manual' => true]); // test lama: HPP periodik dihitung manual, bukan otomatis
+
         $this->travelTo(Carbon::create(2026, 11, 24, 15, 0));
         $this->admin = User::factory()->administrator()->create();
         $this->kasir = User::factory()->kasir()->create();

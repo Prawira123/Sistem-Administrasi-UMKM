@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Services\HppService;
 use App\Services\LaporanService;
 use App\Support\Format;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -22,7 +23,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class LaporanController extends Controller implements HasMiddleware
 {
-    public function __construct(private readonly LaporanService $laporan) {}
+    public function __construct(
+        private readonly LaporanService $laporan,
+        private readonly HppService $hpp,
+    ) {}
 
     public static function middleware(): array
     {
@@ -60,6 +64,18 @@ class LaporanController extends Controller implements HasMiddleware
         $request->validate(['bulan' => ['nullable', 'date_format:Y-m']]);
         $bulan = Carbon::createFromFormat('Y-m-d', ($request->query('bulan') ?? now()->format('Y-m')).'-01');
         $data = $this->laporan->labaRugi($bulan->year, $bulan->month);
+
+        // Tanpa FITUR_HPP_MANUAL (menu HPP disembunyikan): HPP periodik dihitung otomatis bila bulan itu
+        // belum dihitung, atau dihitung ulang bila sudah usang (ada mutasi stok setelah perhitungan terakhir).
+        // Bulan yang akan datang tidak dihitung. Isi laporan tetap sama: HPP tetap dari hpp_periode.
+        if (! config('fitur.hpp_manual') && $bulan->format('Y-m') <= now()->format('Y-m')
+            && (! $data['hpp_dihitung'] || $data['hpp_usang'])) {
+            $this->hpp->hitungBulan($bulan->year, $bulan->month, $request->user(), hitungUlang: true);
+            $data = $this->laporan->labaRugi($bulan->year, $bulan->month);
+            // Baru saja dihitung dari data terkini. (updateOrCreate tidak menyentuh updated_at bila angkanya sama,
+            // sehingga deteksi usang bisa tetap true walaupun hasilnya sudah mutakhir.)
+            $data['hpp_usang'] = false;
+        }
 
         return $this->tampilkan($request, 'laba-rugi', 'Laporan Laba Rugi', 'Bulan '.$bulan->translatedFormat('F Y'), $data);
     }

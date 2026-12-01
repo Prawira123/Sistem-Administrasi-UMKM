@@ -29,6 +29,8 @@ class AiAssistantTest extends TestCase
     {
         parent::setUp();
 
+        config(['fitur.ai_riwayat' => true]); // test lama memakai halaman riwayat/detail AI
+
         config([
             'services.gemini.api_key' => self::KEY,
             'services.gemini.base_url' => 'https://gemini.test/v1beta',

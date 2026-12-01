@@ -215,6 +215,48 @@ class StokOpnameService
         });
     }
 
+    /**
+     * Mode sederhana (FITUR_OPNAME_APPROVAL=false): satu langkah, langsung final.
+     * Memakai alur yang sama dalam satu transaksi: buatDraft → simpanHitungan → ajukan → setujui,
+     * sehingga aturan selisih, keterangan wajib, kartu stok, dan notifikasi tetap sama. Khusus Administrator.
+     *
+     * @param  array<int|string, array{stok_fisik: int|string, keterangan?: ?string}>  $hitungan  key = id_barang;
+     *         barang aktif yang tidak dikirim dianggap sesuai (stok fisik = stok sistem).
+     */
+    public function simpanLangsungFinal(User $admin, ?int $idKategori, ?string $keterangan, array $hitungan): StokOpname
+    {
+        $this->pastikanAdmin($admin);
+
+        return DB::transaction(function () use ($admin, $idKategori, $keterangan, $hitungan) {
+            $opname = $this->buatDraft($admin, $idKategori, $keterangan);
+
+            // id_barang → id_detail_opname, agar format input sama dengan simpanHitungan().
+            $idDetail = $opname->detail()->pluck('id_detail_opname', 'id_barang');
+            $perDetail = [];
+            foreach ($hitungan as $idBarang => $baris) {
+                if (isset($idDetail[$idBarang])) {
+                    $perDetail[$idDetail[$idBarang]] = $baris;
+                }
+            }
+
+            try {
+                $this->simpanHitungan($opname, $perDetail, $admin);
+            } catch (ValidationException $e) {
+                // Kunci galat detail.{id_detail} dikembalikan ke hitung.{id_barang} sesuai nama field di form.
+                $idBarang = $idDetail->flip();
+                $galat = [];
+                foreach ($e->errors() as $kunci => $pesan) {
+                    $galat[preg_replace_callback('/^detail\.(\d+)\./', fn ($m) => 'hitung.'.($idBarang[$m[1]] ?? $m[1]).'.', $kunci)] = $pesan;
+                }
+                throw ValidationException::withMessages($galat);
+            }
+
+            $this->ajukan($opname, $admin);
+
+            return $this->setujui($opname, $admin);
+        });
+    }
+
     /** Admin menolak opname yang diajukan: kembali ke draft dengan catatan. */
     public function tolak(StokOpname $opname, string $catatan, User $admin): StokOpname
     {

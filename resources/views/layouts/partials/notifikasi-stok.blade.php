@@ -1,7 +1,21 @@
 {{--
     Lonceng notifikasi stok minimum (dropdown Alpine.js).
     Data $jumlahBaru dan $daftar diisi view composer di AppServiceProvider (NotifikasiStokService::ringkasan()).
+    Tanpa FITUR_HALAMAN_NOTIFIKASI: hanya badge jumlah barang stok menipis ($jumlahStokMenipis) yang menaut ke peringatan stok.
 --}}
+@unless (config('fitur.halaman_notifikasi'))
+    <a id="notifikasi-stok" href="{{ route('stok.peringatan') }}"
+        class="relative inline-flex rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+        title="Barang stok menipis" aria-label="Barang stok menipis ({{ $jumlahStokMenipis }})">
+        <x-icon name="bell" class="size-6" />
+        @if ($jumlahStokMenipis > 0)
+            <span data-jumlah-stok-menipis
+                class="absolute top-0.5 right-0.5 flex min-w-5 items-center justify-center rounded-full bg-danger-600 px-1 text-[10px] leading-5 font-semibold text-white">
+                {{ $jumlahStokMenipis > 99 ? '99+' : $jumlahStokMenipis }}
+            </span>
+        @endif
+    </a>
+@else
 <div id="notifikasi-stok" class="relative" x-data="{ buka: false }" x-on:click.outside="buka = false" x-on:keydown.escape.window="buka = false">
     <button type="button" x-on:click="buka = !buka"
         class="relative inline-flex rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
@@ -62,3 +76,4 @@
         </div>
     </div>
 </div>
+@endunless

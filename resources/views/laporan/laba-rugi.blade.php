@@ -12,12 +12,17 @@
     @unless ($hpp_dihitung)
         <div class="mb-6 rounded-lg border border-warning-300 bg-warning-50 p-4 text-sm text-warning-800">
             <p class="font-semibold">HPP periodik bulan ini belum dihitung.</p>
-            <p class="mt-1">Laba kotor dan laba bersih belum bisa ditampilkan. Hitung HPP terlebih dahulu agar laporan memakai angka yang benar.</p>
-            <a href="{{ route('hpp.index', ['bulan' => $bulanParam]) }}" class="mt-2 inline-block font-medium text-primary-700 hover:underline print:hidden">
-                Buka halaman Perhitungan HPP &rarr;
-            </a>
+            @if (config('fitur.hpp_manual'))
+                <p class="mt-1">Laba kotor dan laba bersih belum bisa ditampilkan. Hitung HPP terlebih dahulu agar laporan memakai angka yang benar.</p>
+                <a href="{{ route('hpp.index', ['bulan' => $bulanParam]) }}" class="mt-2 inline-block font-medium text-primary-700 hover:underline print:hidden">
+                    Buka halaman Perhitungan HPP &rarr;
+                </a>
+            @else
+                {{-- HPP dihitung otomatis; tetap kosong bila bulan ini tidak punya persediaan maupun transaksi barang. --}}
+                <p class="mt-1">Laba kotor dan laba bersih belum bisa ditampilkan karena belum ada data persediaan atau transaksi barang pada bulan ini.</p>
+            @endif
         </div>
-    @elseif ($hpp_usang)
+    @elseif ($hpp_usang && config('fitur.hpp_manual'))
         <div class="mb-6 rounded-lg border border-warning-300 bg-warning-50 p-4 text-sm text-warning-800 print:hidden">
             Ada mutasi stok baru setelah HPP bulan ini dihitung.
             <a href="{{ route('hpp.index', ['bulan' => $bulanParam]) }}" class="font-medium text-primary-700 hover:underline">Hitung ulang HPP</a>

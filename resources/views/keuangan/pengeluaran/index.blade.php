@@ -1,6 +1,8 @@
 <x-layouts::app title="Pengeluaran Operasional">
     <x-page-header title="Pengeluaran Operasional" subtitle="Beban usaha di luar pembelian barang. Setiap pengeluaran otomatis tercatat sebagai kas keluar.">
-        <x-button variant="secondary" icon="tag" :href="route('kategori-pengeluaran.index')">Kategori</x-button>
+        @if (config('fitur.kategori_pengeluaran_menu'))
+            <x-button variant="secondary" icon="tag" :href="route('kategori-pengeluaran.index')">Kategori</x-button>
+        @endif
         <x-button :href="route('pengeluaran.create')" icon="plus">Catat Pengeluaran</x-button>
     </x-page-header>
 

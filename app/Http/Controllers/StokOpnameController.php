@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StokOpname\SimpanHitunganRequest;
 use App\Http\Requests\StokOpname\StoreStokOpnameRequest;
 use App\Http\Requests\StokOpname\TolakStokOpnameRequest;
+use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\StokOpname;
 use App\Services\StokOpnameService;
@@ -16,6 +17,7 @@ use Illuminate\View\View;
 /**
  * Proses 5.0: stok opname. Input hitung dan ajukan: Administrator/Kasir (pembuat draft).
  * Persetujuan dan penolakan: khusus Administrator (gate setujui-opname).
+ * Tanpa FITUR_OPNAME_APPROVAL: create/store satu langkah langsung final (Administrator); edit/update/ajukan/setujui/tolak 404.
  */
 class StokOpnameController extends Controller
 {
@@ -40,15 +42,43 @@ class StokOpnameController extends Controller
         return view('stok-opname.index', compact('opname', 'filter'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('stok-opname.create', [
-            'daftarKategori' => KategoriBarang::orderBy('nama_kategori')->pluck('nama_kategori', 'id_kategori'),
+        $daftarKategori = KategoriBarang::orderBy('nama_kategori')->pluck('nama_kategori', 'id_kategori');
+
+        if (config('fitur.opname_approval')) {
+            return view('stok-opname.create', compact('daftarKategori'));
+        }
+
+        // Mode satu langkah: langsung input hitungan untuk barang aktif (opsional satu kategori), khusus Administrator.
+        Gate::authorize('setujui-opname');
+        $idKategori = $request->integer('kategori') ?: null;
+
+        return view('stok-opname.create-langsung', [
+            'daftarKategori' => $daftarKategori,
+            'idKategori' => $idKategori,
+            'barang' => Barang::aktif()
+                ->when($idKategori, fn ($q) => $q->where('id_kategori', $idKategori))
+                ->orderBy('nama_barang')
+                ->get(),
+            'saranKeterangan' => StokOpnameService::KETERANGAN_SELISIH,
         ]);
     }
 
     public function store(StoreStokOpnameRequest $request): RedirectResponse
     {
+        if (! config('fitur.opname_approval')) {
+            $opname = $this->service->simpanLangsungFinal(
+                $request->user(),
+                $request->validated('id_kategori') ? (int) $request->validated('id_kategori') : null,
+                $request->validated('keterangan'),
+                $request->validated('hitung'),
+            );
+
+            return redirect()->route('stok-opname.show', $opname)
+                ->with('success', "Stok opname {$opname->kode_opname} disimpan. Stok sudah disesuaikan dan tercatat di kartu stok.");
+        }
+
         $opname = $this->service->buatDraft(
             $request->user(),
             $request->validated('id_kategori') ? (int) $request->validated('id_kategori') : null,

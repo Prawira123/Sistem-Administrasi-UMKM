@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Keuangan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Keuangan\KategoriPengeluaranRequest;
 use App\Models\KategoriPengeluaran;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -43,6 +44,20 @@ class KategoriPengeluaranController extends Controller implements HasMiddleware
         KategoriPengeluaran::create($request->validated());
 
         return redirect()->route('kategori-pengeluaran.index')->with('success', 'Kategori pengeluaran berhasil ditambahkan.');
+    }
+
+    /**
+     * Tambah cepat dari form pengeluaran (JSON). Dipakai saat halaman kelola kategori disembunyikan
+     * (FITUR_KATEGORI_PENGELUARAN_MENU=false), tetapi tetap aktif bila flag menyala.
+     */
+    public function tambahCepat(KategoriPengeluaranRequest $request): JsonResponse
+    {
+        $kategori = KategoriPengeluaran::create($request->validated());
+
+        return response()->json([
+            'id' => $kategori->id_kategori_pengeluaran,
+            'nama' => $kategori->nama_kategori,
+        ], 201);
     }
 
     public function edit(KategoriPengeluaran $kategoriPengeluaran): View

@@ -1,15 +1,18 @@
 <x-layouts::app :title="'Stok Opname '.$opname->kode_opname">
     <x-page-header :title="'Stok Opname '.$opname->kode_opname" :subtitle="'Tanggal '.\App\Support\Format::tanggal($opname->tanggal_opname).' · dibuat oleh '.$opname->user->nama">
         <x-button variant="secondary" :href="route('stok-opname.index')">Kembali</x-button>
-        @can('ubah-opname', $opname)
-            <x-button variant="secondary" icon="pencil" :href="route('stok-opname.edit', $opname)">Input Hitungan</x-button>
-            <form method="POST" action="{{ route('stok-opname.ajukan', $opname) }}">
-                @csrf
-                <x-button icon="check-circle">Ajukan</x-button>
-            </form>
-        @endcan
+        {{-- Tombol alur bertahap hanya bila FITUR_OPNAME_APPROVAL menyala (route-nya 404 bila mati). --}}
+        @if (config('fitur.opname_approval'))
+            @can('ubah-opname', $opname)
+                <x-button variant="secondary" icon="pencil" :href="route('stok-opname.edit', $opname)">Input Hitungan</x-button>
+                <form method="POST" action="{{ route('stok-opname.ajukan', $opname) }}">
+                    @csrf
+                    <x-button icon="check-circle">Ajukan</x-button>
+                </form>
+            @endcan
+        @endif
         @can('setujui-opname')
-            @if ($opname->isDiajukan())
+            @if ($opname->isDiajukan() && config('fitur.opname_approval'))
                 <x-button type="button" variant="secondary" icon="x-circle" x-data x-on:click="$dispatch('buka-modal', 'tolak-opname')">Tolak</x-button>
                 <x-button type="button" icon="check-circle" x-data x-on:click="$dispatch('buka-modal', 'setujui-opname')">Setujui</x-button>
             @endif
@@ -101,7 +104,7 @@
     </x-card>
 
     @can('setujui-opname')
-        @if ($opname->isDiajukan())
+        @if ($opname->isDiajukan() && config('fitur.opname_approval'))
             <x-modal name="setujui-opname" title="Setujui stok opname {{ $opname->kode_opname }}?" variant="primary"
                 :action="route('stok-opname.setujui', $opname)" confirm-label="Ya, setujui">
                 Stok {{ $opname->detail->where('selisih', '!=', 0)->count() }} barang berselisih akan disesuaikan

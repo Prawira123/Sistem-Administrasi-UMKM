@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\FiturMiddleware;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => RoleMiddleware::class,
+            'fitur' => FiturMiddleware::class, // fitur:{nama} → 404 bila config('fitur.{nama}') false
         ]);
 
         // Tamu diarahkan ke login; pengguna yang sudah login diarahkan ke dashboard.
